@@ -14,3 +14,7 @@ export interface Task {
   /** 낙관적 동시성 제어용. PATCH 시 이 값을 함께 보내야 하며, 서버 값과 다르면 409. */
   version: number
 }
+
+export type LoadState = | { status: 'loading' }
+  | { status: 'error', message: string }
+  | { status: 'success' }
