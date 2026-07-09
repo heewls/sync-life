@@ -47,7 +47,7 @@ export function Column({ title, status, tasks, onMove }: ColumnProps) {
 
               return (
                 <div
-                  key={task.id}
+                  key={virtualRow.key}
                   style={{
                     position: "absolute",
                     top: 0,
