@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Task, type Status, LoadState } from "./types";
-import { ApiError, getTasks } from "./api/client";
+import { ApiError, getTasks, updateTask } from "./api/client";
 import { Column } from "./components/Column";
 
 const COLUMNS: { status: Status; title: string }[] = [
@@ -21,8 +21,9 @@ export default function Board() {
         setTasks(data);
         setLoadState({ status: "success" });
       })
-      .catch((error: ApiError) => {
-        const message = error.message;
+      .catch((error: unknown) => {
+        const message =
+          error instanceof ApiError ? error.message : "다시 시도해 주세요.";
         setLoadState({ status: "error", message });
       });
   }, []);
@@ -31,13 +32,57 @@ export default function Board() {
     loadTasks();
   }, [loadTasks]);
 
-  // ⚠️ 서버에 저장하지 않고 로컬 상태만 바꾸는 "순진한" 이동입니다.
-  // TODO(P1): 낙관적 업데이트 + 실패 시 롤백 + 경쟁 상태 처리를 구현하세요.
-  //   - updateTask(id, { status, version }) 로 서버에 반영
-  //   - 실패(15%)하면 이전 상태로 되돌리고 사용자에게 알림
-  //   - 같은 카드를 빠르게 연속 이동해도 최종 상태가 서버와 일치하도록
-  const moveTask = (id: string, status: Status) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+  const latestOrderRef = useRef<Map<string, number>>(new Map());
+  const nextVersionsRef = useRef<Map<string, number>>(new Map());
+
+  const moveTask = async (id: string, status: Status) => {
+    const order = (latestOrderRef.current.get(id) ?? 0) + 1;
+    latestOrderRef.current.set(id, order);
+
+    const isOldOrder = () => latestOrderRef.current.get(id) !== order;
+
+    const previousTask = tasks.find((t) => t.id === id);
+    if (!previousTask) return;
+
+    const currentVersion =
+      nextVersionsRef.current.get(id) ?? previousTask.version;
+    const nextVersion = currentVersion + 1;
+    nextVersionsRef.current.set(id, nextVersion);
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, status, version: nextVersion } : t,
+      ),
+    );
+
+    try {
+      const updated = await updateTask(id, { status, version: currentVersion });
+      if (isOldOrder()) return;
+
+      nextVersionsRef.current.set(id, updated.version);
+    } catch (error: unknown) {
+      if (isOldOrder()) return;
+
+      nextVersionsRef.current.delete(id);
+
+      const message =
+        error instanceof ApiError ? error.message : "다시 시도해 주세요.";
+
+      if (error instanceof ApiError && error.status === 409) {
+        const serverCurrentTask = (error.payload as { current?: Task } | null)
+          ?.current;
+
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === id ? (serverCurrentTask ?? previousTask) : t,
+          ),
+        );
+        alert(message);
+      } else {
+        setTasks((prev) => prev.map((t) => (t.id === id ? previousTask : t)));
+        alert(message);
+      }
+    }
   };
 
   const byStatus = useMemo(() => {
