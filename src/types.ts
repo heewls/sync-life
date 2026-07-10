@@ -19,3 +19,9 @@ export type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "success" };
+
+export interface CreateTask {
+  title: string;
+  status: Status;
+  priority: Priority;
+}
