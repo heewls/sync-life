@@ -68,7 +68,7 @@ export default function useTasks() {
   const latestOrderRef = useRef<Map<string, number>>(new Map());
   const nextVersionsRef = useRef<Map<string, number>>(new Map());
 
-  const moveTask = async (id: string, status: Status) => {
+  const applyUpdate = async (id: string, patch: Partial<Task>) => {
     const order = (latestOrderRef.current.get(id) ?? 0) + 1;
     latestOrderRef.current.set(id, order);
 
@@ -84,12 +84,15 @@ export default function useTasks() {
 
     setTasks((prev) =>
       prev.map((t) =>
-        t.id === id ? { ...t, status, version: nextVersion } : t,
+        t.id === id ? { ...t, ...patch, version: nextVersion } : t,
       ),
     );
 
     try {
-      const updated = await updateTask(id, { status, version: currentVersion });
+      const updated = await updateTask(id, {
+        ...patch,
+        version: currentVersion,
+      });
       if (isOldOrder()) return;
 
       nextVersionsRef.current.set(id, updated.version);
@@ -118,6 +121,9 @@ export default function useTasks() {
     }
   };
 
+  const moveTask = (id: string, status: Status) => applyUpdate(id, { status });
+  const editTask = (id: string, title: string) => applyUpdate(id, { title });
+
   const byStatus = useMemo(() => {
     const map: Record<Status, Task[]> = {
       todo: [],
@@ -136,6 +142,7 @@ export default function useTasks() {
     loadTasks,
     addTask,
     moveTask,
+    editTask,
     byStatus,
   };
 }

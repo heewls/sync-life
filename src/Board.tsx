@@ -12,6 +12,7 @@ export default function Board() {
     loadTasks,
     addTask,
     moveTask,
+    editTask,
     byStatus,
   } = useTasks();
 
@@ -45,6 +46,7 @@ export default function Board() {
             status={col.status}
             tasks={byStatus[col.status]}
             onMove={moveTask}
+            onEdit={editTask}
           />
         ))}
       </div>

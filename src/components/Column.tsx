@@ -8,11 +8,12 @@ interface ColumnProps {
   status: Status;
   tasks: Task[];
   onMove: (id: string, status: Status) => void;
+  onEdit: (id: string, title: string) => void;
 }
 
 const CARD_HEIGHT = 74;
 
-export function Column({ title, status, tasks, onMove }: ColumnProps) {
+export function Column({ title, status, tasks, onMove, onEdit }: ColumnProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const virtualizer = useVirtualizer({
@@ -59,7 +60,7 @@ export function Column({ title, status, tasks, onMove }: ColumnProps) {
                     boxSizing: "border-box",
                   }}
                 >
-                  <Card task={task} />
+                  <Card task={task} onEdit={onEdit} />
                 </div>
               );
             })}
