@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Card } from "./Card";
+import { Card } from "./Card/Card";
 import type { Task, Status } from "../types";
 
 interface ColumnProps {

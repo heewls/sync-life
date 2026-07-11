@@ -8,7 +8,13 @@ import {
 } from "./api/client";
 import { CreateTask, LoadState, Status, Task } from "./types";
 
-export default function useTasks() {
+export const COLUMNS: { status: Status; title: string }[] = [
+  { status: "todo", title: "To Do" },
+  { status: "in-progress", title: "In Progress" },
+  { status: "done", title: "Done" },
+];
+
+export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [isOpen, setIsOpen] = useState(false);
@@ -17,12 +23,6 @@ export default function useTasks() {
     open: () => setIsOpen(true),
     close: () => setIsOpen(false),
   };
-
-  const COLUMNS: { status: Status; title: string }[] = [
-    { status: "todo", title: "To Do" },
-    { status: "in-progress", title: "In Progress" },
-    { status: "done", title: "Done" },
-  ];
 
   const loadTasks = useCallback(() => {
     setLoadState({ status: "loading" });
@@ -180,7 +180,6 @@ export default function useTasks() {
   }, [tasks]);
 
   return {
-    COLUMNS,
     isOpen,
     modal,
     tasks,

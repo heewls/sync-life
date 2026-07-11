@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { createPortal } from "react-dom";
-import type { Task } from "../types";
-import DeleteTaskModal from "./Modal/DeleteTaskModal";
+import DeleteTaskModal from "../Modal/DeleteTaskModal";
+import { PRIORITY_LABEL, useCard } from "./useCard";
+import type { Task } from "../../types";
 
 interface CardProps {
   task: Task;
@@ -9,38 +9,17 @@ interface CardProps {
   onDelete: (id: string) => void;
 }
 
-const PRIORITY_LABEL: Record<Task["priority"], string> = {
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-};
-
 export function Card({ task, onEdit, onDelete }: CardProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [title, setTitle] = useState(task.title);
-  const [isOpen, setIsOpen] = useState(false);
-
-  const editTitle = () => {
-    const trimmedTitle = title.trim();
-
-    if (trimmedTitle && trimmedTitle !== task.title) {
-      onEdit(task.id, trimmedTitle);
-    } else {
-      setTitle(task.title);
-    }
-
-    setIsEditing(false);
-  };
-
-  const cancelEdit = () => {
-    setTitle(task.title);
-    setIsEditing(false);
-  };
-
-  const startEditing = () => {
-    setTitle(task.title);
-    setIsEditing(true);
-  };
+  const {
+    isEditing,
+    isOpen,
+    title,
+    modalHandler,
+    writeTitle,
+    editTitle,
+    cancelEdit,
+    startEditing,
+  } = useCard({ task, onEdit });
 
   return (
     <>
@@ -55,7 +34,7 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
               value={title}
               autoFocus
               onBlur={editTitle}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={writeTitle}
               onKeyDown={(e) => {
                 if (e.key === "Enter") editTitle();
                 if (e.key === "Escape") cancelEdit();
@@ -67,7 +46,7 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
               {task.title}
             </div>
           )}
-          <button onClick={() => setIsOpen(true)} className="delete-button">
+          <button onClick={modalHandler.open} className="delete-button">
             x
           </button>
         </div>
@@ -86,7 +65,7 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
           <DeleteTaskModal
             task={task}
             onDelete={onDelete}
-            onClose={() => setIsOpen(false)}
+            onClose={modalHandler.close}
           />,
           document.body,
         )}

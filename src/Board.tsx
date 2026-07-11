@@ -1,10 +1,9 @@
 import { Column } from "./components/Column";
 import CreateTaskModal from "./components/Modal/CreateTaskModal";
-import useTasks from "./useTasks";
+import { COLUMNS, useTasks } from "./useTasks";
 
 export default function Board() {
   const {
-    COLUMNS,
     isOpen,
     modal,
     tasks,
