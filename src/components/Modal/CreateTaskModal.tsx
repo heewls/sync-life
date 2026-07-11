@@ -53,7 +53,7 @@ export default function CreateTaskModal({ onAdd, onClose }: CreateProps) {
         <h2>새 카드 추가</h2>
         <form onSubmit={onSubmit}>
           <label className="modal-field">
-            제목
+            title
             <input
               autoFocus
               name="title"
@@ -63,7 +63,7 @@ export default function CreateTaskModal({ onAdd, onClose }: CreateProps) {
             />
           </label>
           <label className="modal-field">
-            컬럼
+            status
             <select name="status" value={task.status} onChange={onChange}>
               {STATUS_OPTIONS.map((option, idx) => (
                 <option key={idx} value={option}>
@@ -73,7 +73,7 @@ export default function CreateTaskModal({ onAdd, onClose }: CreateProps) {
             </select>
           </label>
           <label className="modal-field">
-            컬럼
+            priority
             <select name="priority" value={task.priority} onChange={onChange}>
               {PRIORITY_OPTIONS.map((option, idx) => (
                 <option key={idx} value={option}>

@@ -12,7 +12,7 @@ interface ColumnProps {
   onDelete: (id: string) => void;
 }
 
-const CARD_HEIGHT = 74;
+const CARD_HEIGHT = 76;
 
 export function Column({
   title,
