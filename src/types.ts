@@ -15,6 +15,18 @@ export interface Task {
   version: number;
 }
 
+export type ActionResult =
+  | { outcome: "success" }
+  | { outcome: "failed"; message: string }
+  | { outcome: "ignored" };
+
+export interface TaskActions {
+  add: (task: CreateTask) => Promise<ActionResult>;
+  move: (id: string, status: Status) => Promise<ActionResult>;
+  edit: (id: string, title: string) => Promise<ActionResult>;
+  delete: (id: string) => Promise<ActionResult>;
+}
+
 export type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }

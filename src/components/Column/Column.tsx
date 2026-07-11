@@ -1,18 +1,16 @@
-import { useRef } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { Card } from "./Card";
-import type { Task, Status } from "../types";
+import { Card } from "../Card/Card";
+import RetryModal from "../Modal/RetryModal";
+import { CARD_HEIGHT, useColumn } from "./useColumn";
+import type { Task, Status, TaskActions } from "../../types";
 
-interface ColumnProps {
+export interface ColumnProps {
   title: string;
   status: Status;
   tasks: Task[];
-  onMove: (id: string, status: Status) => void;
-  onEdit: (id: string, title: string) => void;
-  onDelete: (id: string) => void;
+  onMove: TaskActions["move"];
+  onEdit: TaskActions["edit"];
+  onDelete: TaskActions["delete"];
 }
-
-const CARD_HEIGHT = 76;
 
 export function Column({
   title,
@@ -22,23 +20,20 @@ export function Column({
   onEdit,
   onDelete,
 }: ColumnProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const virtualizer = useVirtualizer({
-    count: tasks.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => CARD_HEIGHT,
-    overscan: 8,
-  });
+  const {
+    scrollRef,
+    failedTask,
+    virtualizer,
+    handleDrop,
+    handleRetry,
+    closeModal,
+  } = useColumn({ tasks, status, onMove });
 
   return (
     <section
       className="column"
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        const id = e.dataTransfer.getData("text/plain");
-        if (id) onMove(id, status);
-      }}
+      onDrop={handleDrop}
     >
       <h2 className="column-title">
         {title} <span className="count">{tasks.length}</span>
@@ -74,6 +69,14 @@ export function Column({
             })}
           </div>
         </div>
+      )}
+
+      {failedTask?.id && (
+        <RetryModal
+          onSubmit={handleRetry}
+          onClose={closeModal}
+          title={failedTask.message}
+        />
       )}
     </section>
   );

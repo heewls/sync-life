@@ -6,23 +6,23 @@ import {
   getTasks,
   updateTask,
 } from "./api/client";
-import { CreateTask, LoadState, Status, Task } from "./types";
+import { ActionResult, CreateTask, LoadState, Status, Task } from "./types";
 
-export default function useTasks() {
+export const COLUMNS: { status: Status; title: string }[] = [
+  { status: "todo", title: "To Do" },
+  { status: "in-progress", title: "In Progress" },
+  { status: "done", title: "Done" },
+];
+
+export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
-  const [isOpen, setIsOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  const modal = {
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
+  const createModal = {
+    open: () => setIsCreateModalOpen(true),
+    close: () => setIsCreateModalOpen(false),
   };
-
-  const COLUMNS: { status: Status; title: string }[] = [
-    { status: "todo", title: "To Do" },
-    { status: "in-progress", title: "In Progress" },
-    { status: "done", title: "Done" },
-  ];
 
   const loadTasks = useCallback(() => {
     setLoadState({ status: "loading" });
@@ -43,7 +43,11 @@ export default function useTasks() {
     loadTasks();
   }, [loadTasks]);
 
-  const addTask = async ({ title, status, priority }: CreateTask) => {
+  const addTask = async ({
+    title,
+    status,
+    priority,
+  }: CreateTask): Promise<ActionResult> => {
     const fakeId = `id-${crypto.randomUUID()}`;
     const date = new Date().toISOString();
 
@@ -58,30 +62,36 @@ export default function useTasks() {
     };
 
     setTasks((prev) => [optimisticTask, ...prev]);
-    await createTask({ title, status })
-      .then((data) => {
-        setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
-      })
-      .catch((error: unknown) => {
-        const message =
-          error instanceof ApiError ? error.message : "추가에 실패했습니다.";
 
-        setTasks((prev) => prev.filter((t) => t.id !== fakeId));
-        alert(message);
-      });
+    try {
+      const data = await createTask({ title, status });
+      setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
+
+      return { outcome: "success" };
+    } catch (error: unknown) {
+      const message =
+        error instanceof ApiError ? error.message : "추가에 실패했습니다.";
+
+      setTasks((prev) => prev.filter((t) => t.id !== fakeId));
+
+      return { outcome: "failed", message };
+    }
   };
 
   const latestOrderRef = useRef<Map<string, number>>(new Map());
   const nextVersionsRef = useRef<Map<string, number>>(new Map());
 
-  const applyUpdate = async (id: string, patch: Partial<Task>) => {
+  const applyUpdate = async (
+    id: string,
+    patch: Partial<Task>,
+  ): Promise<ActionResult> => {
     const order = (latestOrderRef.current.get(id) ?? 0) + 1;
     latestOrderRef.current.set(id, order);
 
     const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const previousTask = tasks.find((t) => t.id === id);
-    if (!previousTask) return;
+    if (!previousTask) return { outcome: "ignored" };
 
     const currentVersion =
       nextVersionsRef.current.get(id) ?? previousTask.version;
@@ -99,11 +109,12 @@ export default function useTasks() {
         ...patch,
         version: currentVersion,
       });
-      if (isOldOrder()) return;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       nextVersionsRef.current.set(id, updated.version);
+      return { outcome: "success" };
     } catch (error: unknown) {
-      if (isOldOrder()) return;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       nextVersionsRef.current.delete(id);
 
@@ -119,36 +130,37 @@ export default function useTasks() {
             t.id === id ? (serverCurrentTask ?? previousTask) : t,
           ),
         );
-        alert(message);
       } else {
         setTasks((prev) => prev.map((t) => (t.id === id ? previousTask : t)));
-        alert(message);
       }
+
+      return { outcome: "failed", message };
     }
   };
 
   const moveTask = (id: string, status: Status) => applyUpdate(id, { status });
   const editTask = (id: string, title: string) => applyUpdate(id, { title });
 
-  const removeTask = async (id: string) => {
+  const removeTask = async (id: string): Promise<ActionResult> => {
     const order = (latestOrderRef.current.get(id) ?? 0) + 1;
     latestOrderRef.current.set(id, order);
 
     const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const rollbackIndex = tasks.findIndex((t) => t.id === id);
-    if (rollbackIndex === -1) return;
+    if (rollbackIndex === -1) return { outcome: "ignored" };
     const rollbackTask = tasks[rollbackIndex];
 
     setTasks((prev) => prev.filter((t) => t.id !== id));
 
     try {
       await deleteTask(id);
-      if (isOldOrder()) return;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       nextVersionsRef.current.delete(id);
+      return { outcome: "success" };
     } catch (error: unknown) {
-      if (isOldOrder()) return;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       const message =
         error instanceof ApiError ? error.message : "삭제에 실패했습니다.";
@@ -159,7 +171,7 @@ export default function useTasks() {
         ...prev.slice(rollbackIndex),
       ]);
 
-      alert(message);
+      return { outcome: "failed", message };
     }
   };
 
@@ -180,9 +192,8 @@ export default function useTasks() {
   }, [tasks]);
 
   return {
-    COLUMNS,
-    isOpen,
-    modal,
+    isCreateModalOpen,
+    createModal,
     tasks,
     loadState,
     loadTasks,

@@ -1,12 +1,11 @@
-import { Column } from "./components/Column";
+import { Column } from "./components/Column/Column";
 import CreateTaskModal from "./components/Modal/CreateTaskModal";
-import useTasks from "./useTasks";
+import { COLUMNS, useTasks } from "./useTasks";
 
 export default function Board() {
   const {
-    COLUMNS,
-    isOpen,
-    modal,
+    isCreateModalOpen,
+    createModal,
     tasks,
     loadState,
     loadTasks,
@@ -36,7 +35,7 @@ export default function Board() {
 
   return (
     <>
-      <button onClick={modal.open} className="add-button">
+      <button onClick={createModal.open} className="add-button">
         +
       </button>
       <div className="board">
@@ -53,7 +52,9 @@ export default function Board() {
         ))}
       </div>
 
-      {isOpen && <CreateTaskModal onAdd={addTask} onClose={modal.close} />}
+      {isCreateModalOpen && (
+        <CreateTaskModal onAdd={addTask} onClose={createModal.close} />
+      )}
     </>
   );
 }

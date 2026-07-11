@@ -243,3 +243,9 @@ body {
   color: #fff;
   border-color: var(--high);
 }
+
+.modal-error {
+  color: var(--high);
+  font-size: 13px;
+  margin-top: 8px;
+}
