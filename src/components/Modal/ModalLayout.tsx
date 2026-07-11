@@ -16,8 +16,9 @@ export default function ModalLayout({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal"
+        role="dialog"
         aria-modal="true"
+        className="modal"
         onClick={(e) => e.stopPropagation()}
       >
         <h2>{title}</h2>

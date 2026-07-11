@@ -6,7 +6,15 @@ import {
   getTasks,
   updateTask,
 } from "./api/client";
-import { ActionResult, CreateTask, LoadState, Status, Task } from "./types";
+import {
+  ActionResult,
+  CreateTask,
+  LoadState,
+  PriorityFilterValue,
+  Status,
+  Task,
+} from "./types";
+import { filterTasks } from "./lib/tasks";
 
 export const COLUMNS: { status: Status; title: string }[] = [
   { status: "todo", title: "To Do" },
@@ -18,6 +26,10 @@ export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [priorityFilter, setPriorityFilter] =
+    useState<PriorityFilterValue>("all");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const createModal = {
     open: () => setIsCreateModalOpen(true),
@@ -43,6 +55,14 @@ export function useTasks() {
     loadTasks();
   }, [loadTasks]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const addTask = async ({
     title,
     status,
@@ -64,7 +84,7 @@ export function useTasks() {
     setTasks((prev) => [optimisticTask, ...prev]);
 
     try {
-      const data = await createTask({ title, status });
+      const data = await createTask({ title, status, priority });
       setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
 
       return { outcome: "success" };
@@ -175,6 +195,16 @@ export function useTasks() {
     }
   };
 
+  const changePriority = (value: PriorityFilterValue) =>
+    setPriorityFilter(value);
+
+  const changeSearch = (value: string) => setSearch(value);
+
+  const filteredTasks = useMemo(
+    () => filterTasks(tasks, priorityFilter, debouncedSearch),
+    [tasks, priorityFilter, debouncedSearch],
+  );
+
   const byStatus = useMemo(() => {
     const map: Record<Status, Task[]> = {
       todo: [],
@@ -182,25 +212,29 @@ export function useTasks() {
       done: [],
     };
 
-    tasks.forEach((task) => {
+    filteredTasks.forEach((task) => {
       if (map[task.status]) {
         map[task.status].push(task);
       }
     });
 
     return map;
-  }, [tasks]);
+  }, [filteredTasks]);
 
   return {
     isCreateModalOpen,
     createModal,
     tasks,
+    priorityFilter,
+    search,
     loadState,
     loadTasks,
     addTask,
     moveTask,
     editTask,
     removeTask,
+    changePriority,
+    changeSearch,
     byStatus,
   };
 }
