@@ -14,7 +14,7 @@ export default function ModalLayout({
   submitButtonText,
 }: ModalLayoutProps) {
   return (
-    <div role="dialog" className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

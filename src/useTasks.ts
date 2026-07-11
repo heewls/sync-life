@@ -14,7 +14,7 @@ import {
   Status,
   Task,
 } from "./types";
-import { filterByTitle } from "./lib/tasks";
+import { filterTasks } from "./lib/tasks";
 
 export const COLUMNS: { status: Status; title: string }[] = [
   { status: "todo", title: "To Do" },
@@ -200,14 +200,10 @@ export function useTasks() {
 
   const changeSearch = (value: string) => setSearch(value);
 
-  const filteredTasks = useMemo(() => {
-    const byPriority =
-      priorityFilter === "all"
-        ? tasks
-        : tasks.filter((task) => task.priority === priorityFilter);
-
-    return filterByTitle(byPriority, debouncedSearch);
-  }, [tasks, priorityFilter, debouncedSearch]);
+  const filteredTasks = useMemo(
+    () => filterTasks(tasks, priorityFilter, debouncedSearch),
+    [tasks, priorityFilter, debouncedSearch],
+  );
 
   const byStatus = useMemo(() => {
     const map: Record<Status, Task[]> = {

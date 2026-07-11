@@ -52,7 +52,7 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
           )}
           <button
             onClick={deleteModalHandler.open}
-            aria-label="${task.title} 작업 삭제"
+            aria-label={`${task.title} 작업 삭제`}
             className="delete-button"
           >
             x
