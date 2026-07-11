@@ -19,7 +19,7 @@ export interface TaskActions {
   add: (task: CreateTask) => Promise<boolean>;
   move: (id: string, status: Status) => void;
   edit: (id: string, title: string) => void;
-  delete: (id: string) => void;
+  delete: (id: string) => Promise<boolean>;
 }
 
 export type LoadState =

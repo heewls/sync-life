@@ -138,25 +138,26 @@ export function useTasks() {
   const moveTask = (id: string, status: Status) => applyUpdate(id, { status });
   const editTask = (id: string, title: string) => applyUpdate(id, { title });
 
-  const removeTask = async (id: string) => {
+  const removeTask = async (id: string): Promise<boolean> => {
     const order = (latestOrderRef.current.get(id) ?? 0) + 1;
     latestOrderRef.current.set(id, order);
 
     const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const rollbackIndex = tasks.findIndex((t) => t.id === id);
-    if (rollbackIndex === -1) return;
+    if (rollbackIndex === -1) return false;
     const rollbackTask = tasks[rollbackIndex];
 
     setTasks((prev) => prev.filter((t) => t.id !== id));
 
     try {
       await deleteTask(id);
-      if (isOldOrder()) return;
+      if (isOldOrder()) return false;
 
       nextVersionsRef.current.delete(id);
+      return true;
     } catch (error: unknown) {
-      if (isOldOrder()) return;
+      if (isOldOrder()) return false;
 
       const message =
         error instanceof ApiError ? error.message : "삭제에 실패했습니다.";
@@ -166,8 +167,9 @@ export function useTasks() {
         rollbackTask,
         ...prev.slice(rollbackIndex),
       ]);
-
       alert(message);
+
+      return false;
     }
   };
 

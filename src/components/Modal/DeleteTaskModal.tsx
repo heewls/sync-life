@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Task, TaskActions } from "../../types";
 
 interface DeleteProps {
@@ -7,13 +8,15 @@ interface DeleteProps {
 }
 
 export default function DeleteTaskModal({
-  task,
+  task: propsTask,
   onDelete,
   onClose,
 }: DeleteProps) {
-  const deleteTask = () => {
-    onDelete(task.id);
-    onClose();
+  const [task] = useState(propsTask);
+
+  const deleteTask = async () => {
+    const success = await onDelete(task.id);
+    if (success) onClose();
   };
 
   return (
