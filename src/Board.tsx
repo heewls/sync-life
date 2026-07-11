@@ -1,5 +1,6 @@
 import { Column } from "./components/Column/Column";
 import CreateTaskModal from "./components/Modal/CreateTaskModal";
+import PriorityFilter from "./components/PriorityFilter";
 import { COLUMNS, useTasks } from "./useTasks";
 
 export default function Board() {
@@ -7,12 +8,14 @@ export default function Board() {
     isCreateModalOpen,
     createModal,
     tasks,
+    priorityFilter,
     loadState,
     loadTasks,
     addTask,
     moveTask,
     editTask,
     removeTask,
+    changePriority,
     byStatus,
   } = useTasks();
 
@@ -38,6 +41,10 @@ export default function Board() {
       <button onClick={createModal.open} className="add-button">
         +
       </button>
+      <div className="filter-search">
+        <PriorityFilter value={priorityFilter} onChange={changePriority} />
+      </div>
+
       <div className="board">
         {COLUMNS.map((col) => (
           <Column

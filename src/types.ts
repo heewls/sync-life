@@ -1,6 +1,8 @@
 export type Status = "todo" | "in-progress" | "done";
 export type Priority = "high" | "medium" | "low";
 
+export type PriorityFilterValue = "all" | Priority;
+
 export interface Task {
   id: string;
   title: string;

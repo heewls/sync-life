@@ -6,7 +6,14 @@ import {
   getTasks,
   updateTask,
 } from "./api/client";
-import { ActionResult, CreateTask, LoadState, Status, Task } from "./types";
+import {
+  ActionResult,
+  CreateTask,
+  LoadState,
+  PriorityFilterValue,
+  Status,
+  Task,
+} from "./types";
 
 export const COLUMNS: { status: Status; title: string }[] = [
   { status: "todo", title: "To Do" },
@@ -18,6 +25,8 @@ export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [priorityFilter, setPriorityFilter] =
+    useState<PriorityFilterValue>("all");
 
   const createModal = {
     open: () => setIsCreateModalOpen(true),
@@ -175,6 +184,15 @@ export function useTasks() {
     }
   };
 
+  const changePriority = (value: PriorityFilterValue) =>
+    setPriorityFilter(value);
+
+  const filteredTasks = useMemo(() => {
+    if (priorityFilter === "all") return tasks;
+
+    return tasks.filter((task) => task.priority === priorityFilter);
+  }, [tasks, priorityFilter]);
+
   const byStatus = useMemo(() => {
     const map: Record<Status, Task[]> = {
       todo: [],
@@ -182,25 +200,27 @@ export function useTasks() {
       done: [],
     };
 
-    tasks.forEach((task) => {
+    filteredTasks.forEach((task) => {
       if (map[task.status]) {
         map[task.status].push(task);
       }
     });
 
     return map;
-  }, [tasks]);
+  }, [filteredTasks]);
 
   return {
     isCreateModalOpen,
     createModal,
     tasks,
+    priorityFilter,
     loadState,
     loadTasks,
     addTask,
     moveTask,
     editTask,
     removeTask,
+    changePriority,
     byStatus,
   };
 }
