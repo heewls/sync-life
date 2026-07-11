@@ -13,6 +13,7 @@ const INITIAL_TASK = {
 
 export function useCreate({ onAdd, onClose }: CreateProps) {
   const [task, setTask] = useState(INITIAL_TASK);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const onChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -22,6 +23,8 @@ export function useCreate({ onAdd, onClose }: CreateProps) {
       ...prev,
       [name]: value,
     }));
+
+    if (errorMessage) setErrorMessage("");
   };
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -30,17 +33,26 @@ export function useCreate({ onAdd, onClose }: CreateProps) {
     const trimmedTitle = task.title.trim();
     if (!trimmedTitle) return;
 
-    const success = await onAdd({
+    const result = await onAdd({
       title: trimmedTitle,
       status: task.status as Status,
       priority: task.priority as Priority,
     });
 
-    if (success) onClose();
+    if (result.outcome === "success") {
+      onClose();
+
+      return;
+    }
+
+    if (result.outcome === "failed") {
+      setErrorMessage(result.message);
+    }
   };
 
   return {
     task,
+    errorMessage,
     onChange,
     onSubmit,
   };

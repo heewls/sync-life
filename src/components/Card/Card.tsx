@@ -1,22 +1,22 @@
 import { createPortal } from "react-dom";
 import DeleteTaskModal from "../Modal/DeleteTaskModal";
+import RetryModal from "../Modal/RetryModal";
 import { PRIORITY_LABEL, useCard } from "./useCard";
 import type { Task, TaskActions } from "../../types";
-import RetryModal from "../Modal/RetryModal";
 
 interface CardProps {
   task: Task;
   onEdit: TaskActions["edit"];
   onDelete: TaskActions["delete"];
-  retryMessage?: string;
 }
 
-export function Card({ task, onEdit, onDelete, retryMessage }: CardProps) {
+export function Card({ task, onEdit, onDelete }: CardProps) {
   const {
     isEditing,
     isDeleteModalOpen,
     isRetryModalOpen,
     title,
+    retryMessage,
     deleteModalHandler,
     closeRetryModal,
     changeTitle,

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ColumnProps } from "./Column";
+import { ActionResult } from "../../types";
 
 export const CARD_HEIGHT = 76;
 
@@ -9,7 +10,11 @@ export function useColumn({
   status,
   onMove,
 }: Pick<ColumnProps, "tasks" | "status" | "onMove">) {
-  const [failedTaskId, setFailedTaskId] = useState<string | null>(null);
+  const [failedTask, setFailedTask] = useState<{
+    id: string;
+    message: string;
+  } | null>(null);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const virtualizer = useVirtualizer({
@@ -23,28 +28,30 @@ export function useColumn({
     const id = e.dataTransfer.getData("text/plain");
     if (!id) return;
 
-    const success = await onMove(id, status);
-    if (!success) {
-      setFailedTaskId(id);
+    const result = await onMove(id, status);
+    if (result.outcome === "failed") {
+      setFailedTask({ id, message: result.message });
     }
   };
 
-  const handleRetry = async (): Promise<boolean> => {
-    if (!failedTaskId) return false;
+  const handleRetry = async (): Promise<ActionResult> => {
+    if (!failedTask) return { outcome: "ignored" };
 
-    const success = await onMove(failedTaskId, status);
-    if (success) {
-      setFailedTaskId(null);
+    const result = await onMove(failedTask.id, status);
+    if (result.outcome === "success") {
+      setFailedTask(null);
+    } else if (result.outcome === "failed") {
+      setFailedTask({ id: failedTask.id, message: result.message });
     }
 
-    return success;
+    return result;
   };
 
-  const closeModal = () => setFailedTaskId(null);
+  const closeModal = () => setFailedTask(null);
 
   return {
     scrollRef,
-    failedTaskId,
+    failedTask,
     virtualizer,
     handleDrop,
     handleRetry,

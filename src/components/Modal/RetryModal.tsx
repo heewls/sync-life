@@ -1,7 +1,8 @@
+import { ActionResult } from "../../types";
 import { ModalLayoutProps } from "./ModalLayout";
 
 interface RetryModalProps extends Pick<ModalLayoutProps, "onClose" | "title"> {
-  onSubmit: () => Promise<boolean>;
+  onSubmit: () => Promise<ActionResult>;
 }
 
 export default function RetryModal({
@@ -10,8 +11,8 @@ export default function RetryModal({
   title,
 }: RetryModalProps) {
   const handleRetryClick = async () => {
-    const success = await onSubmit();
-    if (success) {
+    const result = await onSubmit();
+    if (result.outcome === "success") {
       onClose();
     }
   };

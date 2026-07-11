@@ -8,7 +8,10 @@ export interface CreateProps {
 }
 
 export default function CreateTaskModal({ onAdd, onClose }: CreateProps) {
-  const { task, onChange, onSubmit } = useCreate({ onAdd, onClose });
+  const { task, errorMessage, onChange, onSubmit } = useCreate({
+    onAdd,
+    onClose,
+  });
 
   return (
     <ModalLayout
@@ -47,6 +50,7 @@ export default function CreateTaskModal({ onAdd, onClose }: CreateProps) {
           ))}
         </select>
       </label>
+      {errorMessage && <p className="modal-error">{errorMessage}</p>}
     </ModalLayout>
   );
 }

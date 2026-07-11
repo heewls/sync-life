@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Task, TaskActions } from "../../types";
+import type { ActionResult, Task, TaskActions } from "../../types";
 import ModalLayout from "./ModalLayout";
 
 interface DeleteProps {
@@ -14,12 +14,24 @@ export default function DeleteTaskModal({
   onClose,
 }: DeleteProps) {
   const [task] = useState(propsTask);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const deleteTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const success = await onDelete(task.id);
-    if (success) onClose();
+    const result: ActionResult = await onDelete(task.id);
+
+    if (result.outcome === "success") {
+      onClose();
+      return;
+    }
+
+    if (result.outcome === "failed") {
+      setErrorMessage(result.message);
+      return;
+    }
+
+    onClose();
   };
 
   return (
@@ -32,6 +44,7 @@ export default function DeleteTaskModal({
       <p className="modal-message">
         <strong>{task.title}</strong>를 삭제할까요?
       </p>
+      {errorMessage && <p className="modal-error">{errorMessage}</p>}
     </ModalLayout>
   );
 }

@@ -5,7 +5,6 @@ import { COLUMNS, useTasks } from "./useTasks";
 export default function Board() {
   const {
     isCreateModalOpen,
-    retryMessage,
     createModal,
     tasks,
     loadState,
@@ -49,7 +48,6 @@ export default function Board() {
             onMove={moveTask}
             onEdit={editTask}
             onDelete={removeTask}
-            retryMessage={retryMessage}
           />
         ))}
       </div>

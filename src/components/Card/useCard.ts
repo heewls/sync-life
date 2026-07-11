@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Task, TaskActions } from "../../types";
+import { ActionResult, Task, TaskActions } from "../../types";
 
 export const PRIORITY_LABEL: Record<Task["priority"], string> = {
   high: "High",
@@ -18,6 +18,7 @@ export function useCard({
   const [title, setTitle] = useState(task.title);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isRetryModalOpen, setIsRetryModalOpen] = useState(false);
+  const [retryMessage, setRetryMessage] = useState("");
 
   const deleteModalHandler = {
     open: () => setIsDeleteModalOpen(true),
@@ -29,23 +30,34 @@ export function useCard({
   const changeTitle = (e: React.ChangeEvent<HTMLInputElement>) =>
     setTitle(e.target.value);
 
-  const editTitle = async (): Promise<boolean> => {
+  const editTitle = async (): Promise<ActionResult> => {
     const trimmedTitle = title.trim();
 
-    if (trimmedTitle && trimmedTitle !== task.title) {
-      const success = await onEdit(task.id, trimmedTitle);
+    if (!trimmedTitle || trimmedTitle === task.title) {
+      setTitle(task.title);
       setIsEditing(false);
 
-      if (!success) {
-        setIsRetryModalOpen(true);
-        return false;
-      }
-      return true;
+      return { outcome: "ignored" };
     }
 
-    setTitle(task.title);
+    const result = await onEdit(task.id, trimmedTitle);
+
+    if (result.outcome === "success") {
+      setIsEditing(false);
+
+      return result;
+    }
+
+    if (result.outcome === "failed") {
+      setIsEditing(false);
+      setRetryMessage(result.message);
+      setIsRetryModalOpen(true);
+
+      return result;
+    }
+
     setIsEditing(false);
-    return true;
+    return result;
   };
 
   const cancelEdit = () => {
@@ -63,6 +75,7 @@ export function useCard({
     isDeleteModalOpen,
     isRetryModalOpen,
     title,
+    retryMessage,
     deleteModalHandler,
     closeRetryModal,
     changeTitle,

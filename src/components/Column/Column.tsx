@@ -10,7 +10,6 @@ export interface ColumnProps {
   onMove: TaskActions["move"];
   onEdit: TaskActions["edit"];
   onDelete: TaskActions["delete"];
-  retryMessage?: string;
 }
 
 export function Column({
@@ -20,16 +19,16 @@ export function Column({
   onMove,
   onEdit,
   onDelete,
-  retryMessage,
 }: ColumnProps) {
   const {
     scrollRef,
-    failedTaskId,
+    failedTask,
     virtualizer,
     handleDrop,
     handleRetry,
     closeModal,
   } = useColumn({ tasks, status, onMove });
+
   return (
     <section
       className="column"
@@ -64,12 +63,7 @@ export function Column({
                     boxSizing: "border-box",
                   }}
                 >
-                  <Card
-                    task={task}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    retryMessage={retryMessage}
-                  />
+                  <Card task={task} onEdit={onEdit} onDelete={onDelete} />
                 </div>
               );
             })}
@@ -77,11 +71,11 @@ export function Column({
         </div>
       )}
 
-      {failedTaskId && (
+      {failedTask?.id && (
         <RetryModal
           onSubmit={handleRetry}
           onClose={closeModal}
-          title={retryMessage}
+          title={failedTask.message}
         />
       )}
     </section>

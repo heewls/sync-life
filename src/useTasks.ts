@@ -6,7 +6,7 @@ import {
   getTasks,
   updateTask,
 } from "./api/client";
-import { CreateTask, LoadState, Status, Task } from "./types";
+import { ActionResult, CreateTask, LoadState, Status, Task } from "./types";
 
 export const COLUMNS: { status: Status; title: string }[] = [
   { status: "todo", title: "To Do" },
@@ -18,7 +18,6 @@ export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [retryMessage, setRetryMessage] = useState("");
 
   const createModal = {
     open: () => setIsCreateModalOpen(true),
@@ -48,7 +47,7 @@ export function useTasks() {
     title,
     status,
     priority,
-  }: CreateTask): Promise<boolean> => {
+  }: CreateTask): Promise<ActionResult> => {
     const fakeId = `id-${crypto.randomUUID()}`;
     const date = new Date().toISOString();
 
@@ -68,29 +67,31 @@ export function useTasks() {
       const data = await createTask({ title, status });
       setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
 
-      return true;
+      return { outcome: "success" };
     } catch (error: unknown) {
       const message =
         error instanceof ApiError ? error.message : "추가에 실패했습니다.";
 
       setTasks((prev) => prev.filter((t) => t.id !== fakeId));
-      alert(message);
 
-      return false;
+      return { outcome: "failed", message };
     }
   };
 
   const latestOrderRef = useRef<Map<string, number>>(new Map());
   const nextVersionsRef = useRef<Map<string, number>>(new Map());
 
-  const applyUpdate = async (id: string, patch: Partial<Task>) => {
+  const applyUpdate = async (
+    id: string,
+    patch: Partial<Task>,
+  ): Promise<ActionResult> => {
     const order = (latestOrderRef.current.get(id) ?? 0) + 1;
     latestOrderRef.current.set(id, order);
 
     const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const previousTask = tasks.find((t) => t.id === id);
-    if (!previousTask) return false;
+    if (!previousTask) return { outcome: "ignored" };
 
     const currentVersion =
       nextVersionsRef.current.get(id) ?? previousTask.version;
@@ -108,12 +109,12 @@ export function useTasks() {
         ...patch,
         version: currentVersion,
       });
-      if (isOldOrder()) return false;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       nextVersionsRef.current.set(id, updated.version);
-      return true;
+      return { outcome: "success" };
     } catch (error: unknown) {
-      if (isOldOrder()) return false;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       nextVersionsRef.current.delete(id);
 
@@ -132,35 +133,34 @@ export function useTasks() {
       } else {
         setTasks((prev) => prev.map((t) => (t.id === id ? previousTask : t)));
       }
-      setRetryMessage(message);
 
-      return false;
+      return { outcome: "failed", message };
     }
   };
 
   const moveTask = (id: string, status: Status) => applyUpdate(id, { status });
   const editTask = (id: string, title: string) => applyUpdate(id, { title });
 
-  const removeTask = async (id: string): Promise<boolean> => {
+  const removeTask = async (id: string): Promise<ActionResult> => {
     const order = (latestOrderRef.current.get(id) ?? 0) + 1;
     latestOrderRef.current.set(id, order);
 
     const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const rollbackIndex = tasks.findIndex((t) => t.id === id);
-    if (rollbackIndex === -1) return false;
+    if (rollbackIndex === -1) return { outcome: "ignored" };
     const rollbackTask = tasks[rollbackIndex];
 
     setTasks((prev) => prev.filter((t) => t.id !== id));
 
     try {
       await deleteTask(id);
-      if (isOldOrder()) return false;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       nextVersionsRef.current.delete(id);
-      return true;
+      return { outcome: "success" };
     } catch (error: unknown) {
-      if (isOldOrder()) return false;
+      if (isOldOrder()) return { outcome: "ignored" };
 
       const message =
         error instanceof ApiError ? error.message : "삭제에 실패했습니다.";
@@ -170,9 +170,8 @@ export function useTasks() {
         rollbackTask,
         ...prev.slice(rollbackIndex),
       ]);
-      alert(message);
 
-      return false;
+      return { outcome: "failed", message };
     }
   };
 
@@ -194,7 +193,6 @@ export function useTasks() {
 
   return {
     isCreateModalOpen,
-    retryMessage,
     createModal,
     tasks,
     loadState,

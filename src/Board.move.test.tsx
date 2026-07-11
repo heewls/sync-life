@@ -62,7 +62,7 @@ describe("Board — moveTask (낙관적 업데이트/롤백/경쟁 상태)", () 
     });
   });
 
-  it("실패하면 원래 상태로 롤백하고 알림을 띄운다", async () => {
+  it("실패하면 원래 상태로 롤백하고, 재시도 모달에 이유를 보여준다", async () => {
     mockedGetTasks.mockResolvedValue([makeTask("a")]);
     mockedUpdateTask.mockRejectedValue(new Error("network down"));
 
@@ -70,9 +70,8 @@ describe("Board — moveTask (낙관적 업데이트/롤백/경쟁 상태)", () 
     await screen.findByText("Task a");
 
     dropOn("Done", "a");
-    await waitFor(() =>
-      expect(window.alert).toHaveBeenCalledWith("다시 시도해 주세요."),
-    );
+
+    await screen.findByText("다시 시도해 주세요.");
 
     const todoSection = screen.getByText("To Do").closest("section")!;
     expect(todoSection).toHaveTextContent("Task a");
@@ -144,10 +143,11 @@ describe("Board — moveTask (낙관적 업데이트/롤백/경쟁 상태)", () 
     expect(screen.getByText("Done").closest("section")).toHaveTextContent(
       "Task a",
     );
+    expect(screen.queryByText("stale request failed")).not.toBeInTheDocument();
     expect(window.alert).not.toHaveBeenCalled();
   });
 
-  it("409 충돌 시 서버가 알려준 최신 상태로 맞추고 알림을 띄운다", async () => {
+  it("409 충돌 시 서버가 알려준 최신 상태로 맞추고, 재시도 모달에 이유를 보여준다", async () => {
     mockedGetTasks.mockResolvedValue([makeTask("a", { version: 1 })]);
     const serverCurrent = makeTask("a", { status: "done", version: 5 });
     mockedUpdateTask.mockRejectedValue(
@@ -161,11 +161,7 @@ describe("Board — moveTask (낙관적 업데이트/롤백/경쟁 상태)", () 
 
     dropOn("In Progress", "a");
 
-    await waitFor(() =>
-      expect(window.alert).toHaveBeenCalledWith(
-        "다른 곳에서 먼저 수정되었습니다.",
-      ),
-    );
+    await screen.findByText("다른 곳에서 먼저 수정되었습니다.");
 
     expect(screen.getByText("Done").closest("section")).toHaveTextContent(
       "Task a",
