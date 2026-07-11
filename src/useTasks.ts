@@ -43,7 +43,11 @@ export function useTasks() {
     loadTasks();
   }, [loadTasks]);
 
-  const addTask = async ({ title, status, priority }: CreateTask) => {
+  const addTask = async ({
+    title,
+    status,
+    priority,
+  }: CreateTask): Promise<boolean> => {
     const fakeId = `id-${crypto.randomUUID()}`;
     const date = new Date().toISOString();
 
@@ -58,17 +62,21 @@ export function useTasks() {
     };
 
     setTasks((prev) => [optimisticTask, ...prev]);
-    await createTask({ title, status })
-      .then((data) => {
-        setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
-      })
-      .catch((error: unknown) => {
-        const message =
-          error instanceof ApiError ? error.message : "추가에 실패했습니다.";
 
-        setTasks((prev) => prev.filter((t) => t.id !== fakeId));
-        alert(message);
-      });
+    try {
+      const data = await createTask({ title, status });
+      setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
+
+      return true;
+    } catch (error: unknown) {
+      const message =
+        error instanceof ApiError ? error.message : "추가에 실패했습니다.";
+
+      setTasks((prev) => prev.filter((t) => t.id !== fakeId));
+      alert(message);
+
+      return false;
+    }
   };
 
   const latestOrderRef = useRef<Map<string, number>>(new Map());

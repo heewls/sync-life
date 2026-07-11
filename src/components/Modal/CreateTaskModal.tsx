@@ -1,47 +1,13 @@
-import { useState } from "react";
-import { CreateTask, Priority, Status } from "../../types";
+import { CreateTask } from "../../types";
+import { PRIORITY_OPTIONS, STATUS_OPTIONS, useCreate } from "./useCreate";
 
-interface CreateProps {
-  onAdd: (task: CreateTask) => void;
+export interface CreateProps {
+  onAdd: (task: CreateTask) => Promise<boolean>;
   onClose: () => void;
 }
 
-const STATUS_OPTIONS = ["todo", "in-progress", "done"];
-const PRIORITY_OPTIONS = ["high", "medium", "low"];
-
-const INITIAL_TASK = {
-  title: "",
-  status: STATUS_OPTIONS[0],
-  priority: PRIORITY_OPTIONS[0],
-};
-
 export default function CreateTaskModal({ onAdd, onClose }: CreateProps) {
-  const [task, setTask] = useState(INITIAL_TASK);
-
-  const onChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setTask((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const trimmedTitle = task.title.trim();
-    if (!trimmedTitle) return;
-
-    onAdd({
-      title: trimmedTitle,
-      status: task.status as Status,
-      priority: task.priority as Priority,
-    });
-
-    onClose();
-  };
+  const { task, onChange, onSubmit } = useCreate({ onAdd, onClose });
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
