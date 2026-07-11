@@ -64,7 +64,7 @@ export function useTasks() {
     setTasks((prev) => [optimisticTask, ...prev]);
 
     try {
-      const data = await createTask({ title, status });
+      const data = await createTask({ title, status, priority });
       setTasks((prev) => prev.map((t) => (t.id === fakeId ? data : t)));
 
       return { outcome: "success" };
