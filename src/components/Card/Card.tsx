@@ -1,12 +1,12 @@
 import { createPortal } from "react-dom";
 import DeleteTaskModal from "../Modal/DeleteTaskModal";
 import { PRIORITY_LABEL, useCard } from "./useCard";
-import type { Task } from "../../types";
+import type { Task, TaskActions } from "../../types";
 
 interface CardProps {
   task: Task;
-  onEdit: (id: string, title: string) => void;
-  onDelete: (id: string) => void;
+  onEdit: TaskActions["edit"];
+  onDelete: TaskActions["delete"];
 }
 
 export function Card({ task, onEdit, onDelete }: CardProps) {

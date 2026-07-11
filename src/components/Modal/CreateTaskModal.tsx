@@ -1,8 +1,8 @@
-import { CreateTask } from "../../types";
+import { TaskActions } from "../../types";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS, useCreate } from "./useCreate";
 
 export interface CreateProps {
-  onAdd: (task: CreateTask) => Promise<boolean>;
+  onAdd: TaskActions["add"];
   onClose: () => void;
 }
 

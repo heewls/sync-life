@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Task } from "../../types";
+import { Task, TaskActions } from "../../types";
 
 export const PRIORITY_LABEL: Record<Task["priority"], string> = {
   high: "High",
@@ -12,7 +12,7 @@ export function useCard({
   onEdit,
 }: {
   task: Task;
-  onEdit: (id: string, title: string) => void;
+  onEdit: TaskActions["edit"];
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(task.title);

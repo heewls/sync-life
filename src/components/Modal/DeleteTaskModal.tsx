@@ -1,8 +1,8 @@
-import type { Task } from "../../types";
+import type { Task, TaskActions } from "../../types";
 
 interface DeleteProps {
   task: Task;
-  onDelete: (id: string) => void;
+  onDelete: TaskActions["delete"];
   onClose: () => void;
 }
 

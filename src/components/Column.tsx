@@ -1,15 +1,15 @@
 import { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Card } from "./Card/Card";
-import type { Task, Status } from "../types";
+import type { Task, Status, TaskActions } from "../types";
 
 interface ColumnProps {
   title: string;
   status: Status;
   tasks: Task[];
-  onMove: (id: string, status: Status) => void;
-  onEdit: (id: string, title: string) => void;
-  onDelete: (id: string) => void;
+  onMove: TaskActions["move"];
+  onEdit: TaskActions["edit"];
+  onDelete: TaskActions["delete"];
 }
 
 const CARD_HEIGHT = 76;
