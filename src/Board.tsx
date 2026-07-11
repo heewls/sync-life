@@ -1,4 +1,4 @@
-import { Column } from "./components/Column";
+import { Column } from "./components/Column/Column";
 import CreateTaskModal from "./components/Modal/CreateTaskModal";
 import { COLUMNS, useTasks } from "./useTasks";
 
