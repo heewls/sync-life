@@ -17,11 +17,12 @@ export const COLUMNS: { status: Status; title: string }[] = [
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
-  const [isOpen, setIsOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [retryMessage, setRetryMessage] = useState("");
 
-  const modal = {
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
+  const createModal = {
+    open: () => setIsCreateModalOpen(true),
+    close: () => setIsCreateModalOpen(false),
   };
 
   const loadTasks = useCallback(() => {
@@ -89,7 +90,7 @@ export function useTasks() {
     const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const previousTask = tasks.find((t) => t.id === id);
-    if (!previousTask) return;
+    if (!previousTask) return false;
 
     const currentVersion =
       nextVersionsRef.current.get(id) ?? previousTask.version;
@@ -107,11 +108,12 @@ export function useTasks() {
         ...patch,
         version: currentVersion,
       });
-      if (isOldOrder()) return;
+      if (isOldOrder()) return false;
 
       nextVersionsRef.current.set(id, updated.version);
+      return true;
     } catch (error: unknown) {
-      if (isOldOrder()) return;
+      if (isOldOrder()) return false;
 
       nextVersionsRef.current.delete(id);
 
@@ -127,11 +129,12 @@ export function useTasks() {
             t.id === id ? (serverCurrentTask ?? previousTask) : t,
           ),
         );
-        alert(message);
       } else {
         setTasks((prev) => prev.map((t) => (t.id === id ? previousTask : t)));
-        alert(message);
       }
+      setRetryMessage(message);
+
+      return false;
     }
   };
 
@@ -190,8 +193,9 @@ export function useTasks() {
   }, [tasks]);
 
   return {
-    isOpen,
-    modal,
+    isCreateModalOpen,
+    retryMessage,
+    createModal,
     tasks,
     loadState,
     loadTasks,

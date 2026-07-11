@@ -4,8 +4,9 @@ import { COLUMNS, useTasks } from "./useTasks";
 
 export default function Board() {
   const {
-    isOpen,
-    modal,
+    isCreateModalOpen,
+    retryMessage,
+    createModal,
     tasks,
     loadState,
     loadTasks,
@@ -35,7 +36,7 @@ export default function Board() {
 
   return (
     <>
-      <button onClick={modal.open} className="add-button">
+      <button onClick={createModal.open} className="add-button">
         +
       </button>
       <div className="board">
@@ -48,11 +49,14 @@ export default function Board() {
             onMove={moveTask}
             onEdit={editTask}
             onDelete={removeTask}
+            retryMessage={retryMessage}
           />
         ))}
       </div>
 
-      {isOpen && <CreateTaskModal onAdd={addTask} onClose={modal.close} />}
+      {isCreateModalOpen && (
+        <CreateTaskModal onAdd={addTask} onClose={createModal.close} />
+      )}
     </>
   );
 }

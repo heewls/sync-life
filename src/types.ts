@@ -17,8 +17,8 @@ export interface Task {
 
 export interface TaskActions {
   add: (task: CreateTask) => Promise<boolean>;
-  move: (id: string, status: Status) => void;
-  edit: (id: string, title: string) => void;
+  move: (id: string, status: Status) => Promise<boolean>;
+  edit: (id: string, title: string) => Promise<boolean>;
   delete: (id: string) => Promise<boolean>;
 }
 

@@ -2,20 +2,24 @@ import { createPortal } from "react-dom";
 import DeleteTaskModal from "../Modal/DeleteTaskModal";
 import { PRIORITY_LABEL, useCard } from "./useCard";
 import type { Task, TaskActions } from "../../types";
+import RetryModal from "../Modal/RetryModal";
 
 interface CardProps {
   task: Task;
   onEdit: TaskActions["edit"];
   onDelete: TaskActions["delete"];
+  retryMessage?: string;
 }
 
-export function Card({ task, onEdit, onDelete }: CardProps) {
+export function Card({ task, onEdit, onDelete, retryMessage }: CardProps) {
   const {
     isEditing,
-    isOpen,
+    isDeleteModalOpen,
+    isRetryModalOpen,
     title,
-    modalHandler,
-    writeTitle,
+    deleteModalHandler,
+    closeRetryModal,
+    changeTitle,
     editTitle,
     cancelEdit,
     startEditing,
@@ -34,7 +38,7 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
               value={title}
               autoFocus
               onBlur={editTitle}
-              onChange={writeTitle}
+              onChange={changeTitle}
               onKeyDown={(e) => {
                 if (e.key === "Enter") editTitle();
                 if (e.key === "Escape") cancelEdit();
@@ -46,7 +50,7 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
               {task.title}
             </div>
           )}
-          <button onClick={modalHandler.open} className="delete-button">
+          <button onClick={deleteModalHandler.open} className="delete-button">
             x
           </button>
         </div>
@@ -60,12 +64,21 @@ export function Card({ task, onEdit, onDelete }: CardProps) {
         </div>
       </article>
 
-      {isOpen &&
+      {isDeleteModalOpen &&
         createPortal(
           <DeleteTaskModal
             task={task}
             onDelete={onDelete}
-            onClose={modalHandler.close}
+            onClose={deleteModalHandler.close}
+          />,
+          document.body,
+        )}
+      {isRetryModalOpen &&
+        createPortal(
+          <RetryModal
+            onSubmit={editTitle}
+            onClose={closeRetryModal}
+            title={retryMessage}
           />,
           document.body,
         )}

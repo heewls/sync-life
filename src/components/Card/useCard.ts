@@ -16,26 +16,36 @@ export function useCard({
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isRetryModalOpen, setIsRetryModalOpen] = useState(false);
 
-  const modalHandler = {
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
+  const deleteModalHandler = {
+    open: () => setIsDeleteModalOpen(true),
+    close: () => setIsDeleteModalOpen(false),
   };
 
-  const writeTitle = (e: React.ChangeEvent<HTMLInputElement>) =>
+  const closeRetryModal = () => setIsRetryModalOpen(false);
+
+  const changeTitle = (e: React.ChangeEvent<HTMLInputElement>) =>
     setTitle(e.target.value);
 
-  const editTitle = () => {
+  const editTitle = async (): Promise<boolean> => {
     const trimmedTitle = title.trim();
 
     if (trimmedTitle && trimmedTitle !== task.title) {
-      onEdit(task.id, trimmedTitle);
-    } else {
-      setTitle(task.title);
+      const success = await onEdit(task.id, trimmedTitle);
+      setIsEditing(false);
+
+      if (!success) {
+        setIsRetryModalOpen(true);
+        return false;
+      }
+      return true;
     }
 
+    setTitle(task.title);
     setIsEditing(false);
+    return true;
   };
 
   const cancelEdit = () => {
@@ -50,10 +60,12 @@ export function useCard({
 
   return {
     isEditing,
-    isOpen,
+    isDeleteModalOpen,
+    isRetryModalOpen,
     title,
-    modalHandler,
-    writeTitle,
+    deleteModalHandler,
+    closeRetryModal,
+    changeTitle,
     editTitle,
     cancelEdit,
     startEditing,

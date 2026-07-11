@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Card } from "./Card/Card";
 import type { Task, Status, TaskActions } from "../types";
+import RetryModal from "./Modal/RetryModal";
 
 interface ColumnProps {
   title: string;
@@ -10,6 +11,7 @@ interface ColumnProps {
   onMove: TaskActions["move"];
   onEdit: TaskActions["edit"];
   onDelete: TaskActions["delete"];
+  retryMessage?: string;
 }
 
 const CARD_HEIGHT = 76;
@@ -21,7 +23,9 @@ export function Column({
   onMove,
   onEdit,
   onDelete,
+  retryMessage,
 }: ColumnProps) {
+  const [failedTaskId, setFailedTaskId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const virtualizer = useVirtualizer({
@@ -31,14 +35,32 @@ export function Column({
     overscan: 8,
   });
 
+  const handleDrop = async (e: React.DragEvent) => {
+    const id = e.dataTransfer.getData("text/plain");
+    if (!id) return;
+
+    const success = await onMove(id, status);
+    if (!success) {
+      setFailedTaskId(id);
+    }
+  };
+
+  const handleRetry = async (): Promise<boolean> => {
+    if (!failedTaskId) return false;
+
+    const success = await onMove(failedTaskId, status);
+    if (success) {
+      setFailedTaskId(null);
+    }
+
+    return success;
+  };
+
   return (
     <section
       className="column"
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        const id = e.dataTransfer.getData("text/plain");
-        if (id) onMove(id, status);
-      }}
+      onDrop={handleDrop}
     >
       <h2 className="column-title">
         {title} <span className="count">{tasks.length}</span>
@@ -68,12 +90,25 @@ export function Column({
                     boxSizing: "border-box",
                   }}
                 >
-                  <Card task={task} onEdit={onEdit} onDelete={onDelete} />
+                  <Card
+                    task={task}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    retryMessage={retryMessage}
+                  />
                 </div>
               );
             })}
           </div>
         </div>
+      )}
+
+      {failedTaskId && (
+        <RetryModal
+          onSubmit={handleRetry}
+          onClose={() => setFailedTaskId(null)}
+          title={retryMessage}
+        />
       )}
     </section>
   );
