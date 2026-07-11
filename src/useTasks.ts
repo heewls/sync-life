@@ -131,7 +131,10 @@ export default function useTasks() {
   const editTask = (id: string, title: string) => applyUpdate(id, { title });
 
   const removeTask = async (id: string) => {
-    latestOrderRef.current.set(id, (latestOrderRef.current.get(id) ?? 0) + 1);
+    const order = (latestOrderRef.current.get(id) ?? 0) + 1;
+    latestOrderRef.current.set(id, order);
+
+    const isOldOrder = () => latestOrderRef.current.get(id) !== order;
 
     const rollbackIndex = tasks.findIndex((t) => t.id === id);
     if (rollbackIndex === -1) return;
@@ -141,9 +144,12 @@ export default function useTasks() {
 
     try {
       await deleteTask(id);
+      if (isOldOrder()) return;
 
       nextVersionsRef.current.delete(id);
     } catch (error: unknown) {
+      if (isOldOrder()) return;
+
       const message =
         error instanceof ApiError ? error.message : "삭제에 실패했습니다.";
 
