@@ -1,13 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useTasks } from "./useTasks";
-import {
-  getTasks,
-  createTask,
-  updateTask,
-  deleteTask,
-  ApiError,
-} from "./api/client";
+import { getTasks, updateTask, ApiError } from "./api/client";
 import type { Task } from "./types";
 
 vi.mock("./api/client", async () => {
