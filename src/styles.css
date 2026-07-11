@@ -98,6 +98,11 @@ body {
   border-left-color: var(--low);
 }
 
+.card-title-container {
+  width: 100%;
+  display: flex;
+}
+
 .card-title {
   width: 100%;
   font-size: 14px;
@@ -146,6 +151,17 @@ body {
   right: 30px;
   cursor: pointer;
   padding: 8px;
+  border-radius: 100%;
+  font-size: 13px;
+  border: none;
+  color: var(--muted);
+  background: var(--col-bg);
+}
+
+.delete-button {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
   border-radius: 100%;
   font-size: 13px;
   border: none;
@@ -214,4 +230,16 @@ body {
   background: var(--text);
   color: #fff;
   border-color: var(--text);
+}
+
+.modal-message {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.modal-danger {
+  background: var(--high) !important;
+  color: #fff;
+  border-color: var(--high);
 }

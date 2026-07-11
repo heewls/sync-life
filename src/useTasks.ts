@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, createTask, getTasks, updateTask } from "./api/client";
+import {
+  ApiError,
+  createTask,
+  deleteTask,
+  getTasks,
+  updateTask,
+} from "./api/client";
 import { CreateTask, LoadState, Status, Task } from "./types";
 
 export default function useTasks() {
@@ -124,12 +130,46 @@ export default function useTasks() {
   const moveTask = (id: string, status: Status) => applyUpdate(id, { status });
   const editTask = (id: string, title: string) => applyUpdate(id, { title });
 
+  const removeTask = async (id: string) => {
+    latestOrderRef.current.set(id, (latestOrderRef.current.get(id) ?? 0) + 1);
+
+    const rollbackIndex = tasks.findIndex((t) => t.id === id);
+    if (rollbackIndex === -1) return;
+    const rollbackTask = tasks[rollbackIndex];
+
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+
+    try {
+      await deleteTask(id);
+
+      nextVersionsRef.current.delete(id);
+    } catch (error: unknown) {
+      const message =
+        error instanceof ApiError ? error.message : "삭제에 실패했습니다.";
+
+      setTasks((prev) => [
+        ...prev.slice(0, rollbackIndex),
+        rollbackTask,
+        ...prev.slice(rollbackIndex),
+      ]);
+
+      alert(message);
+    }
+  };
+
   const byStatus = useMemo(() => {
     const map: Record<Status, Task[]> = {
       todo: [],
       "in-progress": [],
       done: [],
     };
+
+    tasks.forEach((task) => {
+      if (map[task.status]) {
+        map[task.status].push(task);
+      }
+    });
+
     return map;
   }, [tasks]);
 
@@ -143,6 +183,7 @@ export default function useTasks() {
     addTask,
     moveTask,
     editTask,
+    removeTask,
     byStatus,
   };
 }
