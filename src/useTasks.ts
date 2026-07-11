@@ -14,6 +14,7 @@ import {
   Status,
   Task,
 } from "./types";
+import { filterByTitle } from "./lib/tasks";
 
 export const COLUMNS: { status: Status; title: string }[] = [
   { status: "todo", title: "To Do" },
@@ -27,6 +28,8 @@ export function useTasks() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [priorityFilter, setPriorityFilter] =
     useState<PriorityFilterValue>("all");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const createModal = {
     open: () => setIsCreateModalOpen(true),
@@ -51,6 +54,14 @@ export function useTasks() {
   useEffect(() => {
     loadTasks();
   }, [loadTasks]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const addTask = async ({
     title,
@@ -187,11 +198,16 @@ export function useTasks() {
   const changePriority = (value: PriorityFilterValue) =>
     setPriorityFilter(value);
 
-  const filteredTasks = useMemo(() => {
-    if (priorityFilter === "all") return tasks;
+  const changeSearch = (value: string) => setSearch(value);
 
-    return tasks.filter((task) => task.priority === priorityFilter);
-  }, [tasks, priorityFilter]);
+  const filteredTasks = useMemo(() => {
+    const byPriority =
+      priorityFilter === "all"
+        ? tasks
+        : tasks.filter((task) => task.priority === priorityFilter);
+
+    return filterByTitle(byPriority, debouncedSearch);
+  }, [tasks, priorityFilter, debouncedSearch]);
 
   const byStatus = useMemo(() => {
     const map: Record<Status, Task[]> = {
@@ -214,6 +230,7 @@ export function useTasks() {
     createModal,
     tasks,
     priorityFilter,
+    search,
     loadState,
     loadTasks,
     addTask,
@@ -221,6 +238,7 @@ export function useTasks() {
     editTask,
     removeTask,
     changePriority,
+    changeSearch,
     byStatus,
   };
 }
