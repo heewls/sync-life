@@ -1,7 +1,3 @@
-# GitHub Actions 로 Pages 자동 배포를 원하면 이 파일을
-#   .github/workflows/deploy.yml  로 옮기고 push 하세요.
-# (workflow 파일 push 에는 토큰의 'workflow' 스코프가 필요합니다)
-# 그 후 저장소 Settings → Pages → Source: GitHub Actions 로 설정.
 name: Deploy to GitHub Pages
 
 on:
@@ -26,13 +22,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - run: npm ci
-      # 저장소 이름을 base 로 사용 (예: /my-repo/)
-      - run: VITE_BASE="/${GITHUB_REPOSITORY#*/}/" npm run build
+      - run: npm run build
+        env:
+          VITE_BASE: /sync-life/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ./dist
 
   deploy:
     needs: build
